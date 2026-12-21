@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Vending Machine — MK Mini Market</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F1;
+    --surface: #FFFFFF;
+    --surface-sunken: #EFEBE4;
+    --border: #E2DCD1;
+    --text: #231F1A;
+    --text-muted: #6B6358;
+    --accent: #FF6B00;
+    --accent-ink: #7A3300;
+    --good: #1C7A4D;
+    --good-soft: #DEF2E6;
+    --warn: #9A6B00;
+    --warn-soft: #FFF1CF;
+    --crit: #B4232A;
+    --crit-soft: #FBE1DF;
+    --chart-1: #f47230;
+    --chart-2: #257de0;
+    --radius-s: 8px;
+    --radius-m: 14px;
+    --radius-l: 20px;
+    --font-display: 'Archivo', 'Arial Black', sans-serif;
+    --font-body: 'Source Sans 3', 'Segoe UI', sans-serif;
+    --shadow: 0 1px 2px rgba(35,31,26,0.06), 0 4px 16px rgba(35,31,26,0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #1B1815;
+      --surface: #242019;
+      --surface-sunken: #1F1C17;
+      --border: #3A342B;
+      --text: #F3EEE6;
+      --text-muted: #AFA596;
+      --accent: #FF8A3D;
+      --accent-ink: #FFD9B0;
+      --good: #4FCE8E;
+      --good-soft: #163626;
+      --warn: #E8B33D;
+      --warn-soft: #3A2E0E;
+      --crit: #F17A74;
+      --crit-soft: #3A1917;
+      --chart-1: #e76624;
+      --chart-2: #338ced;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 20px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1B1815;
+    --surface: #242019;
+    --surface-sunken: #1F1C17;
+    --border: #3A342B;
+    --text: #F3EEE6;
+    --text-muted: #AFA596;
+    --accent: #FF8A3D;
+    --accent-ink: #FFD9B0;
+    --good: #4FCE8E;
+    --good-soft: #163626;
+    --warn: #E8B33D;
+    --warn-soft: #3A2E0E;
+    --crit: #F17A74;
+    --crit-soft: #3A1917;
+    --chart-1: #e76624;
+    --chart-2: #338ced;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 20px rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, .num-xl, .brand-name { font-family: var(--font-display); text-wrap: balance; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  #app { min-height: 100%; display: flex; flex-direction: column; }
+
+  header.topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark { width: 34px; height: 34px; border-radius: var(--radius-s); background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 800; font-size: 15px; flex: none; }
+  .brand-name { font-size: 15px; font-weight: 700; margin: 0; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+  nav.tabs { position: sticky; top: 59px; z-index: 19; display: flex; gap: 2px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tab-btn { background: none; border: none; padding: 11px 12px; font-family: var(--font-body); font-weight: 700; font-size: 13.5px; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tab-btn.active { color: var(--accent-ink); border-bottom-color: var(--accent); }
+
+  main { flex: 1; padding: 16px; max-width: 980px; width: 100%; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (min-width: 640px) { .cards-grid { grid-template-columns: repeat(4, 1fr); } }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-m); padding: 12px 14px; box-shadow: var(--shadow); }
+  .stat-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 4px; }
+  .stat-value { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin: 0; }
+  .stat-value.good { color: var(--good); }
+  .stat-value.warn { color: var(--warn); }
+  .stat-sub { font-size: 11.5px; color: var(--text-muted); margin: 2px 0 0; }
+
+  .section-title { font-size: 15px; font-weight: 700; margin: 18px 0 10px; font-family: var(--font-display); }
+  .section-title:first-child { margin-top: 0; }
+
+  .alert-banner { display: flex; align-items: flex-start; gap: 10px; background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--border)); border-radius: var(--radius-m); padding: 11px 13px; margin-bottom: 14px; font-size: 13.5px; }
+  .alert-banner strong { color: var(--warn); }
+  .alert-banner .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar input[type="search"] { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: var(--radius-s); padding: 8px 10px; font-size: 13.5px; flex: 1; min-width: 160px; font-family: inherit; }
+
+  .filters-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .filters-row .field { min-width: 130px; }
+  .filters-row label { display: block; font-size: 11px; color: var(--text-muted); font-weight: 600; margin-bottom: 3px; text-transform: uppercase; letter-spacing: .03em; }
+  .filters-row input { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: var(--radius-s); padding: 7px 9px; font-size: 13px; font-family: inherit; width: 100%; }
+  .filters-row input[type="search"] { min-width: 180px; flex: 1; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
+  thead th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); font-weight: 700; padding: 9px 10px; background: var(--surface-sunken); position: sticky; top: 0; }
+  tbody td { padding: 9px 10px; border-top: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:nth-child(even) { background: color-mix(in srgb, var(--surface-sunken) 40%, transparent); }
+  tbody tr.inativo { opacity: 0.55; }
+  tbody tr.crit-row td:first-child { box-shadow: inset 3px 0 0 var(--crit); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .prod-name { font-weight: 600; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .badge.ok { background: var(--good-soft); color: var(--good); }
+  .badge.low { background: var(--warn-soft); color: var(--warn); }
+  .badge.zero { background: var(--crit-soft); color: var(--crit); }
+
+  .empty-state { text-align: center; padding: 30px 10px; color: var(--text-muted); font-size: 13.5px; }
+
+  .source-note { display: flex; align-items: center; gap: 8px; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-m); padding: 10px 13px; margin-bottom: 14px; font-size: 12.5px; color: var(--text-muted); }
+
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-m); padding: 14px 14px 10px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .chart-empty { text-align: center; padding: 22px 10px; color: var(--text-muted); font-size: 13px; }
+  .chart-legend { display: flex; gap: 16px; margin-bottom: 8px; font-size: 12px; color: var(--text-muted); }
+  .chart-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+  svg.chart text { font-family: var(--font-body); fill: var(--text-muted); }
+  svg.chart .value-label { fill: var(--text); font-weight: 700; }
+
+  footer.note { text-align: center; font-size: 11.5px; color: var(--text-muted); padding: 10px 16px 26px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">V</div>
+      <div>
+        <p class="brand-name">Vending Machine</p>
+        <p class="brand-sub">MK Mini Market · VivaPark</p>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs-nav">
+    <button class="tab-btn" data-tab="dashboard">Dashboard</button>
+    <button class="tab-btn" data-tab="compras">Compras</button>
+    <button class="tab-btn" data-tab="vendas">Vendas</button>
+    <button class="tab-btn" data-tab="resumo">Resumo</button>
+  </nav>
+
+  <main>
+
+    <!-- DASHBOARD -->
+    <section class="tab-panel" id="panel-dashboard">
+      <div class="source-note">
+        <span>📦</span>
+        <span>Retrato estático do controle de compras, vendas e estoque — veja a data da última atualização no rodapé. Esta página não edita nem sincroniza sozinha.</span>
+      </div>
+      <div class="cards-grid" id="dash-cards"></div>
+      <div id="dash-alert"></div>
+      <div class="section-title">Estoque por produto</div>
+      <div class="toolbar">
+        <input type="search" id="dash-busca" placeholder="Buscar por nome ou seleção…" aria-label="Buscar produto">
+      </div>
+      <div id="dash-table-wrap" class="table-wrap"></div>
+    </section>
+
+    <!-- COMPRAS -->
+    <section class="tab-panel" id="panel-compras">
+      <div class="filters-row">
+        <div class="field" style="flex:1;">
+          <label>Buscar</label>
+          <input type="search" id="compras-busca" placeholder="Nome ou seleção…">
+        </div>
+        <div class="field">
+          <label>De</label>
+          <input type="date" id="compras-de">
+        </div>
+        <div class="field">
+          <label>Até</label>
+          <input type="date" id="compras-ate">
+        </div>
+      </div>
+      <div id="compras-table-wrap" class="table-wrap"></div>
+    </section>
+
+    <!-- VENDAS -->
+    <section class="tab-panel" id="panel-vendas">
+      <div class="filters-row">
+        <div class="field" style="flex:1;">
+          <label>Buscar</label>
+          <input type="search" id="vendas-busca" placeholder="Nome ou seleção…">
+        </div>
+        <div class="field">
+          <label>De</label>
+          <input type="date" id="vendas-de">
+        </div>
+        <div class="field">
+          <label>Até</label>
+          <input type="date" id="vendas-ate">
+        </div>
+      </div>
+      <div id="vendas-table-wrap" class="table-wrap"></div>
+    </section>
+
+    <!-- RESUMO -->
+    <section class="tab-panel" id="panel-resumo">
+      <div class="source-note">
+        <span>📊</span>
+        <span>Resumo visual — os mesmos dados das abas Compras, Vendas e Dashboard, em gráficos.</span>
+      </div>
+      <div class="section-title" style="margin-top:0;">Resultado por mês</div>
+      <div class="chart-card" id="chart-resultado-mensal"></div>
+
+      <div class="section-title">Faturamento por mês</div>
+      <div class="chart-card" id="chart-faturamento-mensal"></div>
+
+      <div class="section-title">Faturamento por dia</div>
+      <div class="chart-card" id="chart-faturamento"></div>
+
+      <div class="section-title">Comprado × vendido (produtos com venda registrada)</div>
+      <div class="chart-card" id="chart-comprado-vendido"></div>
+
+      <div class="section-title">Produtos que precisam de reposição</div>
+      <div class="chart-card" id="chart-reposicao"></div>
+    </section>
+
+  </main>
+
+  <footer class="note" id="snapshot-footer">Vending Machine — MK Mini Market · instantâneo estático, não ao vivo.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SNAPSHOT_EM = "18/12/2026 às 23:52 (horário de Brasília)";
+
+  var PRODUTOS = [
+    {"id":"1","selecao":"1","produto":"Chips Cebola e Salsa","ativo":true},
+    {"id":"11","selecao":"11","produto":"Gelatina","ativo":true},
+    {"id":"13","selecao":"13","produto":"Fini Dentadura","ativo":true},
+    {"id":"15","selecao":"15","produto":"Legumes Liofilizado","ativo":true},
+    {"id":"17","selecao":"17","produto":"Mix Amêndoas","ativo":true},
+    {"id":"21","selecao":"21","produto":"Nutrata Whey Grego Doce de Leite 40g","ativo":true},
+    {"id":"22","selecao":"22","produto":"Nutrata Dark Caramel 45g","ativo":true},
+    {"id":"23","selecao":"23","produto":"Snickers Original 40g","ativo":true},
+    {"id":"24","selecao":"24","produto":"Mentos Coolwhite","ativo":true},
+    {"id":"25","selecao":"25","produto":"Nutry Cereal Bolo Chocolate 22g","ativo":true},
+    {"id":"31","selecao":"31","produto":"Trident Azul","ativo":true},
+    {"id":"32","selecao":"32","produto":"Trident Verde","ativo":true},
+    {"id":"33","selecao":"33","produto":"Bala de Marshmallow","ativo":true},
+    {"id":"34","selecao":"34","produto":"Banoffee 250ml","ativo":true},
+    {"id":"35","selecao":"35","produto":"Água Coco 330ml","ativo":true},
+    {"id":"36","selecao":"36","produto":"YoPro 15 Cheesecake 250ml","ativo":true},
+    {"id":"37","selecao":"37","produto":"YoPro Morango 250ml","ativo":true},
+    {"id":"38","selecao":"38","produto":"Nescau 180ml","ativo":true},
+    {"id":"41","selecao":"41","produto":"Toddynho 200ml","ativo":true},
+    {"id":"42","selecao":"42","produto":"Chá Leão Preto Gás Limão 290ml","ativo":true},
+    {"id":"43","selecao":"43","produto":"Chá Leão Matte Gás Limão 290ml","ativo":true},
+    {"id":"44","selecao":"44","produto":"Red Bull Zero","ativo":true},
+    {"id":"45","selecao":"45","produto":"Água de Coco","ativo":false},
+    {"id":"46","selecao":"46","produto":"Suco de Açai com Água de Coco, Abacaxi e Guaraná","ativo":true},
+    {"id":"47","selecao":"47","produto":"Suco de Morango com Maracujá 330ml","ativo":true},
+    {"id":"48","selecao":"48","produto":"Água com Gás","ativo":true},
+    {"id":"5","selecao":"5","produto":"Snack Assado Club Social","ativo":true},
+    {"id":"51","selecao":"51","produto":"Monster Rio Punch","ativo":true},
+    {"id":"52","selecao":"52","produto":"Monster Watermelon","ativo":true},
+    {"id":"53","selecao":"53","produto":"Monster Ultra Fiesta","ativo":true},
+    {"id":"54","selecao":"54","produto":"Red Bull","ativo":true},
+    {"id":"55","selecao":"55","produto":"Coca-Cola Lata 350ml","ativo":true},
+    {"id":"56","selecao":"56","produto":"Coca-Cola Zero Lata 350ml","ativo":true},
+    {"id":"57","selecao":"57","produto":"Coca-Cola Triplo Zero 350ml","ativo":true},
+    {"id":"58","selecao":"58","produto":"Schweppes Citrus Original 350ml","ativo":true},
+    {"id":"7","selecao":"7","produto":"Morango com Leite Condensado","ativo":true}
+  ];
+
+  var COMPRAS = [
+    {"data":"2026-12-13","produto_id":"1","produto_nome":"Chips Cebola e Salsa","produto_selecao":"1","quantidade":5,"valor_unitario":8.78,"valor_total":43.9},
+    {"data":"2026-12-13","produto_id":"11","produto_nome":"Gelatina","produto_selecao":"11","quantidade":5,"valor_unitario":8,"valor_total":40},
+    {"data":"2026-12-13","produto_id":"13","produto_nome":"Fini Dentadura","produto_selecao":"13","quantidade":5,"valor_unitario":8,"valor_total":40},
+    {"data":"2026-12-13","produto_id":"15","produto_nome":"Legumes Liofilizado","produto_selecao":"15","quantidade":5,"valor_unitario":32.79,"valor_total":163.95},
+    {"data":"2026-12-13","produto_id":"17","produto_nome":"Mix Amêndoas","produto_selecao":"17","quantidade":5,"valor_unitario":24,"valor_total":120},
+    {"data":"2026-12-13","produto_id":"21","produto_nome":"Nutrata Whey Grego Doce de Leite 40g","produto_selecao":"21","quantidade":10,"valor_unitario":7.99,"valor_total":79.9},
+    {"data":"2026-12-13","produto_id":"22","produto_nome":"Nutrata Dark Caramel 45g","produto_selecao":"22","quantidade":10,"valor_unitario":6.99,"valor_total":69.9},
+    {"data":"2026-12-13","produto_id":"23","produto_nome":"Snickers Original 40g","produto_selecao":"23","quantidade":10,"valor_unitario":4.69,"valor_total":46.9},
+    {"data":"2026-12-13","produto_id":"24","produto_nome":"Mentos Coolwhite","produto_selecao":"24","quantidade":10,"valor_unitario":2.49,"valor_total":24.9},
+    {"data":"2026-12-13","produto_id":"25","produto_nome":"Nutry Cereal Bolo Chocolate 22g","produto_selecao":"25","quantidade":10,"valor_unitario":1.66,"valor_total":16.6},
+    {"data":"2026-12-13","produto_id":"31","produto_nome":"Trident Azul","produto_selecao":"31","quantidade":5,"valor_unitario":12.9,"valor_total":64.5},
+    {"data":"2026-12-13","produto_id":"32","produto_nome":"Trident Verde","produto_selecao":"32","quantidade":5,"valor_unitario":12.9,"valor_total":64.5},
+    {"data":"2026-12-13","produto_id":"33","produto_nome":"Bala de Marshmallow","produto_selecao":"33","quantidade":5,"valor_unitario":8,"valor_total":40},
+    {"data":"2026-12-13","produto_id":"34","produto_nome":"Banoffee 250ml","produto_selecao":"34","quantidade":3,"valor_unitario":16,"valor_total":48},
+    {"data":"2026-12-13","produto_id":"35","produto_nome":"Água Coco 330ml","produto_selecao":"35","quantidade":2,"valor_unitario":2.79,"valor_total":5.58},
+    {"data":"2026-12-13","produto_id":"36","produto_nome":"YoPro 15 Cheesecake 250ml","produto_selecao":"36","quantidade":5,"valor_unitario":6.99,"valor_total":34.95},
+    {"data":"2026-12-13","produto_id":"37","produto_nome":"YoPro Morango 250ml","produto_selecao":"37","quantidade":5,"valor_unitario":6.99,"valor_total":34.95},
+    {"data":"2026-12-13","produto_id":"38","produto_nome":"Nescau 180ml","produto_selecao":"38","quantidade":5,"valor_unitario":1.89,"valor_total":9.45},
+    {"data":"2026-12-13","produto_id":"41","produto_nome":"Toddynho 200ml","produto_selecao":"41","quantidade":5,"valor_unitario":2.99,"valor_total":14.95},
+    {"data":"2026-12-13","produto_id":"42","produto_nome":"Chá Leão Preto Gás Limão 290ml","produto_selecao":"42","quantidade":5,"valor_unitario":4.49,"valor_total":22.45},
+    {"data":"2026-12-13","produto_id":"43","produto_nome":"Chá Leão Matte Gás Limão 290ml","produto_selecao":"43","quantidade":5,"valor_unitario":3.23,"valor_total":16.15},
+    {"data":"2026-12-13","produto_id":"44","produto_nome":"Red Bull Zero","produto_selecao":"44","quantidade":5,"valor_unitario":6,"valor_total":30},
+    {"data":"2026-12-13","produto_id":"45","produto_nome":"Água de Coco","produto_selecao":"45","quantidade":5,"valor_unitario":1.89,"valor_total":9.45},
+    {"data":"2026-12-13","produto_id":"46","produto_nome":"Suco de Açai com Água de Coco, Abacaxi e Guaraná","produto_selecao":"46","quantidade":2,"valor_unitario":24,"valor_total":48},
+    {"data":"2026-12-13","produto_id":"47","produto_nome":"Suco de Morango com Maracujá 330ml","produto_selecao":"47","quantidade":3,"valor_unitario":16,"valor_total":48},
+    {"data":"2026-12-13","produto_id":"48","produto_nome":"Água com Gás","produto_selecao":"48","quantidade":4,"valor_unitario":0.99,"valor_total":3.96},
+    {"data":"2026-12-13","produto_id":"5","produto_nome":"Snack Assado Club Social","produto_selecao":"5","quantidade":5,"valor_unitario":5.99,"valor_total":29.95},
+    {"data":"2026-12-13","produto_id":"51","produto_nome":"Monster Rio Punch","produto_selecao":"51","quantidade":5,"valor_unitario":12,"valor_total":60},
+    {"data":"2026-12-13","produto_id":"52","produto_nome":"Monster Watermelon","produto_selecao":"52","quantidade":5,"valor_unitario":12,"valor_total":60},
+    {"data":"2026-12-13","produto_id":"53","produto_nome":"Monster Ultra Fiesta","produto_selecao":"53","quantidade":5,"valor_unitario":12,"valor_total":60},
+    {"data":"2026-12-13","produto_id":"54","produto_nome":"Red Bull","produto_selecao":"54","quantidade":5,"valor_unitario":6,"valor_total":30},
+    {"data":"2026-12-13","produto_id":"55","produto_nome":"Coca-Cola Lata 350ml","produto_selecao":"55","quantidade":5,"valor_unitario":4.49,"valor_total":22.45},
+    {"data":"2026-12-13","produto_id":"56","produto_nome":"Coca-Cola Zero Lata 350ml","produto_selecao":"56","quantidade":5,"valor_unitario":4.38,"valor_total":21.9},
+    {"data":"2026-12-13","produto_id":"57","produto_nome":"Coca-Cola Triplo Zero 350ml","produto_selecao":"57","quantidade":5,"valor_unitario":4.29,"valor_total":21.45},
+    {"data":"2026-12-13","produto_id":"58","produto_nome":"Schweppes Citrus Original 350ml","produto_selecao":"58","quantidade":5,"valor_unitario":3.59,"valor_total":17.95},
+    {"data":"2026-12-17","produto_id":"7","produto_nome":"Morango com Leite Condensado","produto_selecao":"7","quantidade":2,"valor_unitario":10,"valor_total":20}
+  ];
+
+  var VENDAS = [
+    {"data":"2026-12-13","produto_id":"13","produto_nome":"Fini Dentadura","produto_selecao":"13","quantidade":1,"valor_unitario":10,"valor_total":10},
+    {"data":"2026-12-13","produto_id":"24","produto_nome":"Mentos Coolwhite","produto_selecao":"24","quantidade":1,"valor_unitario":4.5,"valor_total":4.5},
+    {"data":"2026-12-14","produto_id":"11","produto_nome":"Gelatina","produto_selecao":"11","quantidade":1,"valor_unitario":10,"valor_total":10},
+    {"data":"2026-12-14","produto_id":"13","produto_nome":"Fini Dentadura","produto_selecao":"13","quantidade":1,"valor_unitario":10,"valor_total":10},
+    {"data":"2026-12-14","produto_id":"25","produto_nome":"Nutry Cereal Bolo Chocolate 22g","produto_selecao":"25","quantidade":1,"valor_unitario":3.5,"valor_total":3.5},
+    {"data":"2026-12-15","produto_id":"13","produto_nome":"Fini Dentadura","produto_selecao":"13","quantidade":1,"valor_unitario":10,"valor_total":10},
+    {"data":"2026-12-16","produto_id":"48","produto_nome":"Água com Gás","produto_selecao":"48","quantidade":1,"valor_unitario":4,"valor_total":4},
+    {"data":"2026-12-18","produto_id":"11","produto_nome":"Gelatina","produto_selecao":"11","quantidade":2,"valor_unitario":10,"valor_total":20},
+    {"data":"2026-12-18","produto_id":"48","produto_nome":"Água com Gás","produto_selecao":"48","quantidade":1,"valor_unitario":4,"valor_total":4},
+    {"data":"2026-12-18","produto_id":"56","produto_nome":"Coca-Cola Zero Lata 350ml","produto_selecao":"56","quantidade":1,"valor_unitario":7.9,"valor_total":7.9},
+    {"data":"2026-12-18","produto_id":"7","produto_nome":"Morango com Leite Condensado","produto_selecao":"7","quantidade":2,"valor_unitario":12,"valor_total":24}
+  ];
+
+  var fmtBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  function money(v) { return (v === null || v === undefined || isNaN(v)) ? "—" : fmtBRL.format(v); }
+  function brlShort(v) { return "R$" + (parseFloat(v) || 0).toFixed(2).replace(".", ","); }
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function selecaoSort(a, b) {
+    var na = parseInt(a.selecao, 10), nb = parseInt(b.selecao, 10);
+    if (isNaN(na) || isNaN(nb)) return String(a.selecao).localeCompare(String(b.selecao));
+    return na - nb;
+  }
+  function fmtDateBR(iso) {
+    if (!iso) return "—";
+    var p = String(iso).split("-");
+    if (p.length !== 3) return esc(iso);
+    return p[2] + "/" + p[1] + "/" + p[0];
+  }
+  var MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  function fmtMesBR(ym) {
+    var p = String(ym).split("-");
+    if (p.length !== 2) return esc(ym);
+    var nome = MESES_ABREV[parseInt(p[1], 10) - 1] || p[1];
+    return nome + "/" + p[0].slice(2);
+  }
+  function num(v) {
+    var n = parseFloat(v);
+    return isNaN(n) ? 0 : n;
+  }
+
+  var state = {
+    tab: "dashboard",
+    dashBusca: "",
+    comprasBusca: "", comprasDe: "", comprasAte: "",
+    vendasBusca: "", vendasDe: "", vendasAte: ""
+  };
+
+  var LOW_SALDO = 1;
+
+  function produtoById(id) {
+    for (var i = 0; i < PRODUTOS.length; i++) {
+      if (PRODUTOS[i].id === id) return PRODUTOS[i];
+    }
+    return null;
+  }
+
+  function computeEstoqueMap() {
+    var map = {};
+    COMPRAS.forEach(function (c) {
+      var m = map[c.produto_id] || (map[c.produto_id] = { comprado: 0, vendido: 0, nome: c.produto_nome });
+      m.comprado += num(c.quantidade);
+    });
+    VENDAS.forEach(function (v) {
+      var m = map[v.produto_id] || (map[v.produto_id] = { comprado: 0, vendido: 0, nome: v.produto_nome });
+      m.vendido += num(v.quantidade);
+    });
+    return map;
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === tab);
+    });
+    document.querySelectorAll(".tab-panel").forEach(function (panel) {
+      panel.classList.toggle("active", panel.id === "panel-" + tab);
+    });
+  }
+
+  // ---------- Dashboard ----------
+
+  function renderDashCards() {
+    var totalInvestido = 0, totalFaturado = 0, qtdComprada = 0, qtdVendida = 0;
+    COMPRAS.forEach(function (c) { totalInvestido += num(c.valor_total); qtdComprada += num(c.quantidade); });
+    VENDAS.forEach(function (v) { totalFaturado += num(v.valor_total); qtdVendida += num(v.quantidade); });
+    var qtdDisponivel = qtdComprada - qtdVendida;
+    var lucro = totalFaturado - totalInvestido;
+
+    var html = "" +
+      '<div class="stat-card"><p class="stat-label">Total investido</p><p class="stat-value tabular">' + money(totalInvestido) + '</p><p class="stat-sub">' + qtdComprada + ' un. compradas</p></div>' +
+      '<div class="stat-card"><p class="stat-label">Total faturado</p><p class="stat-value tabular">' + money(totalFaturado) + '</p><p class="stat-sub">' + qtdVendida + ' un. vendidas</p></div>' +
+      '<div class="stat-card"><p class="stat-label">Disponível em estoque</p><p class="stat-value tabular ' + (qtdDisponivel < 0 ? "warn" : "") + '">' + qtdDisponivel + ' un.</p><p class="stat-sub">comprado − vendido</p></div>' +
+      '<div class="stat-card"><p class="stat-label">Resultado (faturado − investido)</p><p class="stat-value tabular ' + (lucro >= 0 ? "good" : "warn") + '">' + money(lucro) + '</p></div>';
+    document.getElementById("dash-cards").innerHTML = html;
+  }
+
+  function renderDashTable() {
+    var wrap = document.getElementById("dash-table-wrap");
+    var map = computeEstoqueMap();
+    var rows = [];
+    var seen = {};
+    PRODUTOS.forEach(function (p) {
+      var m = map[p.id] || { comprado: 0, vendido: 0 };
+      seen[p.id] = true;
+      rows.push({ id: p.id, selecao: p.selecao, nome: p.produto, ativo: p.ativo !== false, comprado: m.comprado, vendido: m.vendido, saldo: m.comprado - m.vendido });
+    });
+    Object.keys(map).forEach(function (id) {
+      if (seen[id]) return;
+      var m = map[id];
+      rows.push({ id: id, selecao: "—", nome: (m.nome || "Produto removido do catálogo") + " (removido)", ativo: true, comprado: m.comprado, vendido: m.vendido, saldo: m.comprado - m.vendido });
+    });
+
+    var busca = state.dashBusca.trim().toLowerCase();
+    if (busca) {
+      rows = rows.filter(function (r) {
+        return (r.nome || "").toLowerCase().indexOf(busca) !== -1 || String(r.selecao).toLowerCase().indexOf(busca) !== -1;
+      });
+    }
+
+    var baixos = rows.filter(function (r) { return r.ativo && r.saldo <= LOW_SALDO; });
+    var alertArea = document.getElementById("dash-alert");
+    if (baixos.length) {
+      alertArea.innerHTML = '<div class="alert-banner">' +
+        '<div><strong>' + baixos.length + ' produto' + (baixos.length > 1 ? "s precisam" : " precisa") + ' ser comprado' + (baixos.length > 1 ? "s" : "") + ' novamente</strong> (estoque ≤ ' + LOW_SALDO + ' un.).' +
+        '<div class="chips">' + baixos.map(function (r) { return '<span class="chip">#' + esc(r.selecao) + " · " + esc(r.nome) + " · saldo " + r.saldo + "</span>"; }).join("") + "</div>" +
+        "</div></div>";
+    } else {
+      alertArea.innerHTML = "";
+    }
+
+    if (!rows.length) {
+      wrap.innerHTML = '<div class="empty-state">Nenhum produto encontrado.</div>';
+      return;
+    }
+
+    rows.sort(selecaoSort);
+    var body = rows.map(function (r) {
+      var badgeClass = r.saldo <= 0 ? "zero" : (r.saldo <= LOW_SALDO ? "low" : "ok");
+      return '<tr class="' + (!r.ativo ? "inativo" : "") + (r.saldo <= 0 ? " crit-row" : "") + '">' +
+        '<td class="tabular">#' + esc(r.selecao) + "</td>" +
+        '<td><div class="prod-name">' + esc(r.nome) + "</div></td>" +
+        '<td class="num tabular">' + r.comprado + "</td>" +
+        '<td class="num tabular">' + r.vendido + "</td>" +
+        '<td class="num tabular"><span class="badge ' + badgeClass + '">' + r.saldo + "</span></td>" +
+        "</tr>";
+    }).join("");
+
+    wrap.innerHTML = "<table><thead><tr>" +
+      "<th>Seleção</th><th>Produto</th><th class=\"num\">Comprado</th><th class=\"num\">Vendido</th><th class=\"num\">Saldo</th>" +
+      "</tr></thead><tbody>" + body + "</tbody></table>";
+  }
+
+  // ---------- Compras / Vendas (read-only) ----------
+
+  function renderMovTable(wrapId, list, busca, de, ate) {
+    var wrap = document.getElementById(wrapId);
+    var b = busca.trim().toLowerCase();
+    var filtered = list.filter(function (r) {
+      if (b && (r.produto_nome || "").toLowerCase().indexOf(b) === -1 && String(r.produto_selecao || "").toLowerCase().indexOf(b) === -1) return false;
+      if (de && r.data < de) return false;
+      if (ate && r.data > ate) return false;
+      return true;
+    });
+    if (!filtered.length) {
+      wrap.innerHTML = '<div class="empty-state">Nenhum registro encontrado.</div>';
+      return;
+    }
+    var totalQtd = 0, totalValor = 0;
+    var body = filtered.map(function (r) {
+      totalQtd += num(r.quantidade);
+      totalValor += num(r.valor_total);
+      return "<tr>" +
+        "<td class=\"tabular\">" + fmtDateBR(r.data) + "</td>" +
+        '<td><div class="prod-name">#' + esc(r.produto_selecao) + " · " + esc(r.produto_nome) + "</div></td>" +
+        '<td class="num tabular">' + num(r.quantidade) + "</td>" +
+        '<td class="num tabular">' + money(r.valor_unitario) + "</td>" +
+        '<td class="num tabular">' + money(r.valor_total) + "</td>" +
+        "</tr>";
+    }).join("");
+    wrap.innerHTML = "<table><thead><tr>" +
+      "<th>Data</th><th>Produto</th><th class=\"num\">Qtd.</th><th class=\"num\">Valor unit.</th><th class=\"num\">Valor total</th>" +
+      "</tr></thead><tbody>" + body + '</tbody><tfoot><tr><td colspan="2" style="font-weight:700;">Total (' + filtered.length + ' registros)</td><td class="num tabular" style="font-weight:700;">' + totalQtd + '</td><td></td><td class="num tabular" style="font-weight:700;">' + money(totalValor) + "</td></tr></tfoot></table>";
+  }
+
+  function renderComprasTable() {
+    var list = COMPRAS.slice().sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); });
+    renderMovTable("compras-table-wrap", list, state.comprasBusca, state.comprasDe, state.comprasAte);
+  }
+
+  function renderVendasTable() {
+    var list = VENDAS.slice().sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); });
+    renderMovTable("vendas-table-wrap", list, state.vendasBusca, state.vendasDe, state.vendasAte);
+  }
+
+  // ---------- Resumo (gráficos) ----------
+
+  function renderChartResultadoMensal() {
+    var el = document.getElementById("chart-resultado-mensal");
+    var map = {};
+    COMPRAS.forEach(function (c) {
+      var ym = String(c.data).slice(0, 7);
+      var m = map[ym] || (map[ym] = { investido: 0, faturado: 0 });
+      m.investido += num(c.valor_total);
+    });
+    VENDAS.forEach(function (v) {
+      var ym = String(v.data).slice(0, 7);
+      var m = map[ym] || (map[ym] = { investido: 0, faturado: 0 });
+      m.faturado += num(v.valor_total);
+    });
+    var meses = Object.keys(map).sort();
+    if (!meses.length) { el.innerHTML = '<div class="chart-empty">Nenhum dado registrado.</div>'; return; }
+    var rows = meses.map(function (ym) { return { mes: ym, resultado: map[ym].faturado - map[ym].investido }; });
+
+    var legend = '<div class="chart-legend"><span><span class="dot" style="background:var(--good)"></span>Resultado positivo</span><span><span class="dot" style="background:var(--crit)"></span>Resultado negativo</span></div>';
+
+    var w = 600, h = 230, padL = 14, padR = 14, padT = 20, padB = 34;
+    var plotW = w - padL - padR, plotH = h - padT - padB;
+    var zeroY = padT + plotH / 2;
+    var maxAbs = Math.max.apply(null, rows.map(function (r) { return Math.abs(r.resultado); })) || 1;
+    var halfH = plotH / 2;
+    var slot = plotW / rows.length;
+    var barW = Math.min(30, slot * 0.5);
+
+    var bars = rows.map(function (r, i) {
+      var bh = Math.max((Math.abs(r.resultado) / maxAbs) * halfH, 2);
+      var x = padL + slot * i + (slot - barW) / 2;
+      var cx = x + barW / 2;
+      var positivo = r.resultado >= 0;
+      var y = positivo ? zeroY - bh : zeroY;
+      var color = positivo ? "var(--good)" : "var(--crit)";
+      var labelY = positivo ? (y - 6) : (y + bh + 13);
+      return '<g><rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4" fill="' + color + '"><title>' + fmtMesBR(r.mes) + ': ' + money(r.resultado) + '</title></rect>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + labelY.toFixed(1) + '" text-anchor="middle" class="value-label" font-size="11">' + brlShort(r.resultado) + '</text>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (h - 8).toFixed(1) + '" text-anchor="middle" font-size="10.5">' + fmtMesBR(r.mes) + '</text></g>';
+    }).join("");
+    var baseline = '<line x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + zeroY.toFixed(1) + '" stroke="var(--border)" stroke-width="1"/>';
+    el.innerHTML = legend + '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" width="100%" preserveAspectRatio="xMidYMid meet">' + baseline + bars + '</svg>';
+  }
+
+  function renderChartFaturamentoMensal() {
+    var el = document.getElementById("chart-faturamento-mensal");
+    var map = {};
+    VENDAS.forEach(function (v) {
+      var ym = String(v.data).slice(0, 7);
+      map[ym] = (map[ym] || 0) + num(v.valor_total);
+    });
+    var meses = Object.keys(map).sort();
+    if (!meses.length) { el.innerHTML = '<div class="chart-empty">Nenhuma venda registrada.</div>'; return; }
+    var rows = meses.map(function (ym) { return { mes: ym, valor: map[ym] }; });
+    var w = 600, h = 200, padL = 10, padR = 10, padT = 24, padB = 26;
+    var plotW = w - padL - padR, plotH = h - padT - padB;
+    var maxVal = Math.max.apply(null, rows.map(function (r) { return r.valor; })) || 1;
+    var slot = plotW / rows.length;
+    var barW = Math.min(36, slot * 0.5);
+    var bars = rows.map(function (r, i) {
+      var bh = Math.max((r.valor / maxVal) * plotH, 2);
+      var x = padL + slot * i + (slot - barW) / 2;
+      var y = padT + (plotH - bh);
+      var cx = x + barW / 2;
+      return '<g><rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4" fill="var(--chart-1)"><title>' + fmtMesBR(r.mes) + ': ' + money(r.valor) + '</title></rect>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle" class="value-label" font-size="11">' + brlShort(r.valor) + '</text>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (h - 6).toFixed(1) + '" text-anchor="middle" font-size="10.5">' + fmtMesBR(r.mes) + '</text></g>';
+    }).join("");
+    var baseline = '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (w - padR) + '" y2="' + (padT + plotH) + '" stroke="var(--border)" stroke-width="1"/>';
+    el.innerHTML = '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" width="100%" preserveAspectRatio="xMidYMid meet">' + baseline + bars + '</svg>';
+  }
+
+  function renderChartFaturamento() {
+    var el = document.getElementById("chart-faturamento");
+    var map = {};
+    VENDAS.forEach(function (v) { map[v.data] = (map[v.data] || 0) + num(v.valor_total); });
+    var dates = Object.keys(map).sort();
+    if (!dates.length) { el.innerHTML = '<div class="chart-empty">Nenhuma venda registrada.</div>'; return; }
+    var rows = dates.map(function (d) { return { data: d, valor: map[d] }; });
+    var w = 600, h = 200, padL = 10, padR = 10, padT = 24, padB = 26;
+    var plotW = w - padL - padR, plotH = h - padT - padB;
+    var maxVal = Math.max.apply(null, rows.map(function (r) { return r.valor; })) || 1;
+    var slot = plotW / rows.length;
+    var barW = Math.min(24, slot * 0.5);
+    var bars = rows.map(function (r, i) {
+      var bh = Math.max((r.valor / maxVal) * plotH, 2);
+      var x = padL + slot * i + (slot - barW) / 2;
+      var y = padT + (plotH - bh);
+      var cx = x + barW / 2;
+      return '<g><rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4" fill="var(--chart-1)"><title>' + fmtDateBR(r.data) + ': ' + money(r.valor) + '</title></rect>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle" class="value-label" font-size="11">' + brlShort(r.valor) + '</text>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (h - 6).toFixed(1) + '" text-anchor="middle" font-size="10.5">' + fmtDateBR(r.data).slice(0, 5) + '</text></g>';
+    }).join("");
+    var baseline = '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (w - padR) + '" y2="' + (padT + plotH) + '" stroke="var(--border)" stroke-width="1"/>';
+    el.innerHTML = '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" width="100%" preserveAspectRatio="xMidYMid meet">' + baseline + bars + '</svg>';
+  }
+
+  function renderChartCompradoVendido() {
+    var el = document.getElementById("chart-comprado-vendido");
+    var map = computeEstoqueMap();
+    var rows = Object.keys(map).filter(function (id) { return map[id].vendido > 0; }).map(function (id) {
+      var p = produtoById(id);
+      return { nome: p ? p.produto : (map[id].nome || id), selecao: p ? p.selecao : "—", comprado: map[id].comprado, vendido: map[id].vendido };
+    });
+    if (!rows.length) { el.innerHTML = '<div class="chart-empty">Nenhuma venda registrada.</div>'; return; }
+    rows.sort(function (a, b) { return b.vendido - a.vendido; });
+    var legend = '<div class="chart-legend"><span><span class="dot" style="background:var(--chart-1)"></span>Comprado</span><span><span class="dot" style="background:var(--chart-2)"></span>Vendido</span></div>';
+    var w = 600, padL = 150, padR = 46, padT = 6, rowH = 46, barH = 14, gap = 3;
+    var h = padT + rows.length * rowH + 4;
+    var plotW = w - padL - padR;
+    var maxVal = Math.max.apply(null, rows.map(function (r) { return Math.max(r.comprado, r.vendido); })) || 1;
+    var bars = rows.map(function (r, i) {
+      var rowY = padT + i * rowH;
+      var y1 = rowY + 4, y2 = y1 + barH + gap;
+      var bw1 = Math.max((r.comprado / maxVal) * plotW, 2);
+      var bw2 = Math.max((r.vendido / maxVal) * plotW, 2);
+      var nomeShown = r.nome.length > 15 ? r.nome.slice(0, 15) + "…" : r.nome;
+      return '<g><text x="' + (padL - 10) + '" y="' + (y2 + barH - 3) + '" text-anchor="end" font-size="11.5">#' + esc(r.selecao) + ' · ' + esc(nomeShown) + '</text>' +
+        '<rect x="' + padL + '" y="' + y1 + '" width="' + bw1.toFixed(1) + '" height="' + barH + '" rx="4" fill="var(--chart-1)"><title>Comprado: ' + r.comprado + ' un.</title></rect>' +
+        '<text x="' + (padL + bw1 + 6).toFixed(1) + '" y="' + (y1 + barH - 3) + '" font-size="11" class="value-label">' + r.comprado + '</text>' +
+        '<rect x="' + padL + '" y="' + y2 + '" width="' + bw2.toFixed(1) + '" height="' + barH + '" rx="4" fill="var(--chart-2)"><title>Vendido: ' + r.vendido + ' un.</title></rect>' +
+        '<text x="' + (padL + bw2 + 6).toFixed(1) + '" y="' + (y2 + barH - 3) + '" font-size="11" class="value-label">' + r.vendido + '</text></g>';
+    }).join("");
+    el.innerHTML = legend + '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" width="100%" preserveAspectRatio="xMidYMid meet">' + bars + '</svg>';
+  }
+
+  function renderChartReposicao() {
+    var el = document.getElementById("chart-reposicao");
+    var map = computeEstoqueMap();
+    var rows = [];
+    PRODUTOS.forEach(function (p) {
+      if (p.ativo === false) return;
+      var m = map[p.id] || { comprado: 0, vendido: 0 };
+      var saldo = m.comprado - m.vendido;
+      if (saldo <= LOW_SALDO) rows.push({ nome: p.produto, selecao: p.selecao, saldo: saldo });
+    });
+    if (!rows.length) { el.innerHTML = '<div class="chart-empty">Nenhum produto com estoque baixo no momento.</div>'; return; }
+    rows.sort(function (a, b) { return a.saldo - b.saldo; });
+    var w = 600, padL = 185, padR = 46, padT = 6, rowH = 30, barH = 16;
+    var h = padT + rows.length * rowH + 4;
+    var plotW = w - padL - padR;
+    var maxVal = Math.max.apply(null, rows.map(function (r) { return Math.max(r.saldo, 0); }).concat([LOW_SALDO])) + 1;
+    var bars = rows.map(function (r, i) {
+      var rowY = padT + i * rowH;
+      var y = rowY + (rowH - barH) / 2;
+      var bw = Math.max((Math.max(r.saldo, 0) / maxVal) * plotW, 2);
+      var color = r.saldo <= 0 ? "var(--crit)" : "var(--warn)";
+      var labelY = y + barH - 3;
+      var nomeShown = r.nome.length > 17 ? r.nome.slice(0, 17) + "…" : r.nome;
+      return '<g><text x="' + (padL - 10) + '" y="' + labelY + '" text-anchor="end" font-size="11.5">#' + esc(r.selecao) + ' · ' + esc(nomeShown) + '</text>' +
+        '<rect x="' + padL + '" y="' + y + '" width="' + bw.toFixed(1) + '" height="' + barH + '" rx="4" fill="' + color + '"><title>Saldo: ' + r.saldo + ' un.</title></rect>' +
+        '<text x="' + (padL + bw + 6).toFixed(1) + '" y="' + labelY + '" font-size="11" class="value-label">' + r.saldo + ' un.</text></g>';
+    }).join("");
+    el.innerHTML = '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" width="100%" preserveAspectRatio="xMidYMid meet">' + bars + '</svg>';
+  }
+
+  function renderAll() {
+    renderDashCards();
+    renderDashTable();
+    renderComprasTable();
+    renderVendasTable();
+    renderChartResultadoMensal();
+    renderChartFaturamentoMensal();
+    renderChartFaturamento();
+    renderChartCompradoVendido();
+    renderChartReposicao();
+  }
+
+  function wireEvents() {
+    document.getElementById("tabs-nav").addEventListener("click", function (e) {
+      var btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      switchTab(btn.getAttribute("data-tab"));
+    });
+    document.getElementById("dash-busca").addEventListener("input", function (e) { state.dashBusca = e.target.value; renderDashTable(); });
+    document.getElementById("compras-busca").addEventListener("input", function (e) { state.comprasBusca = e.target.value; renderComprasTable(); });
+    document.getElementById("compras-de").addEventListener("change", function (e) { state.comprasDe = e.target.value; renderComprasTable(); });
+    document.getElementById("compras-ate").addEventListener("change", function (e) { state.comprasAte = e.target.value; renderComprasTable(); });
+    document.getElementById("vendas-busca").addEventListener("input", function (e) { state.vendasBusca = e.target.value; renderVendasTable(); });
+    document.getElementById("vendas-de").addEventListener("change", function (e) { state.vendasDe = e.target.value; renderVendasTable(); });
+    document.getElementById("vendas-ate").addEventListener("change", function (e) { state.vendasAte = e.target.value; renderVendasTable(); });
+  }
+
+  function init() {
+    wireEvents();
+    switchTab("dashboard");
+    document.getElementById("snapshot-footer").textContent = "Vending Machine — MK Mini Market · instantâneo gerado em " + SNAPSHOT_EM + ", não ao vivo.";
+    renderAll();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
